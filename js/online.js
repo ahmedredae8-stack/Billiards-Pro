@@ -6,7 +6,7 @@
 const X=window.BPX;if(!X){console.error('shell.js لم يُحمّل');return}
 const {$,ST,toast,esc}=X;
 const CFG=window.BP_CONFIG||{};
-const SB=(window.supabase&&CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY)?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'bp-auth'}}):null;
+const SB=(window.supabase&&window.supabase.createClient&&CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY)?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'bp-auth'}}):null;
 const CPU_AFTER=(CFG.CPU_BUTTON_AFTER_SEC|0)||12;
 const MYID=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);/* رقم الجلسة الحالية */
 const okPid=x=>/^[a-z0-9]{8}$/.test(x);
@@ -24,18 +24,85 @@ const nbox=document.createElement('div');nbox.id='nbox';X.stage.appendChild(nbox
 function nshow(h,noX){nbox.innerHTML='<div class="npn">'+h+(noX?'':'<button class="nx" data-n="x">✕</button>')+'</div>';nbox.style.display='flex'}
 const nhide=()=>{nbox.style.display='none';nbox.innerHTML=''};
 
+/* ---------- شاشة الدخول (بريد + كلمة سر · من غير رمز تحقق) ---------- */
+let LOADING=false,AMODE='in';
+const AUTH=document.createElement('div');AUTH.id='auth';X.stage.appendChild(AUTH);
+const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function authHTML(){const ball=(x,y,s,c,n,d)=>'<div class="au-fb" style="left:calc(var(--ex,0px)/2 + '+x+'px);top:'+y+'px;width:'+s+'px;height:'+s+'px;background:radial-gradient(circle at 34% 30%,'+c+');animation-delay:'+d+'s"><i style="font-size:'+(s*.26|0)+'px">'+n+'</i></div>';
+ return '<div class="au-bg arena"></div><div class="au-sh"></div><div class="au-ln"></div>'
+ +ball(620,70,64,'#ffe680,#f2c200 55%,#8a6a00','1',0)+ball(700,560,78,'#ff8a80,#d6261f 55%,#6a0d0a','3',-2)+ball(560,420,46,'#7fa8ff,#1d4fd1 55%,#0a2470','2',-4)+ball(1160,610,56,'#8fe0a8,#12803a 55%,#064018','6',-1)
+ +'<div class="au-brand"><div class="au-ball"><b>8</b></div><h1>BILLIARDS<span>PRO</span></h1><p class="au-tag">بلياردو حقيقي مع لاعبين حقيقيين</p><ul class="au-pts"><li><i>✓</i>تقدّمك محفوظ على أي جهاز</li><li><i>✓</i>أصدقاء ودردشة وتحدّيات</li><li><i>✓</i>بطولات ومكافآت كل يوم</li></ul></div>'
+ +'<form class="au-card" novalidate autocomplete="on"><div class="au-tabs"><i class="au-ind"></i><button type="button" class="on" data-au="in">تسجيل الدخول</button><button type="button" data-au="up">حساب جديد</button></div>'
+ +'<h2 id="aut">أهلاً بعودتك</h2><p class="au-sub" id="aus">ادخل ببريدك وكلمة السر وكمّل من مكانك</p>'
+ +'<div class="au-off">مفيش اتصال بالإنترنت دلوقتي · تقدر تلعب ضد الكمبيوتر</div>'
+ +'<label class="au-f"><svg viewBox="0 0 24 24"><use href="#mail"></use></svg><input id="aue" type="email" inputmode="email" autocomplete="email" placeholder="البريد الإلكتروني" maxlength="120"></label>'
+ +'<label class="au-f"><svg viewBox="0 0 24 24"><use href="#lock"></use></svg><input id="aup" type="password" autocomplete="current-password" placeholder="كلمة السر" maxlength="72"><button type="button" class="au-eye" data-au="eye" aria-label="إظهار كلمة السر">'+EYE+'</button></label>'
+ +'<div class="au-hint" id="auh" style="display:none">6 حروف أو أرقام على الأقل</div>'
+ +'<div class="au-err" id="aux"></div>'
+ +'<button class="au-go" type="submit"><span id="aug">دخول</span></button>'
+ +'<button type="button" class="au-skip" data-au="skip">العب بدون حساب (ضد الكمبيوتر)</button></form>'}
+function authMode(m){AMODE=m;const up=m=='up',f=AUTH.querySelector('.au-card');if(!f)return;f.classList.toggle('up',up);
+ AUTH.querySelectorAll('.au-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.au==m));
+ $('#aut').textContent=up?'أنشئ حسابك':'أهلاً بعودتك';$('#aus').textContent=up?'ثواني وتبدأ · من غير رمز تحقق':'ادخل ببريدك وكلمة السر وكمّل من مكانك';
+ $('#aug').textContent=up?'إنشاء الحساب':'دخول';$('#auh').style.display=up?'':'none';$('#aup').autocomplete=up?'new-password':'current-password';authMsg('')}
+function authMsg(t,ok){const e=$('#aux');if(!e)return;e.textContent=t||'';e.className='au-err'+(t?' on':'')+(ok?' ok':'')}
+function authShow(msg){if(!AUTH.innerHTML)AUTH.innerHTML=authHTML();AUTH.classList.toggle('offline',!SB);AUTH.classList.add('on');authMode(AMODE);if(msg)authMsg(msg)}
+function authHide(){AUTH.classList.remove('on')}
+function trErr(e){const m=String((e&&(e.message||e.msg||e.error_description))||e||'');
+ if(/invalid login credentials/i.test(m))return 'البريد أو كلمة السر غلط';
+ if(/already registered|already been registered|user_already_exists/i.test(m))return 'الحساب ده موجود · ادخل بكلمة السر بتاعتك';
+ if(/not confirmed/i.test(m))return 'تأكيد البريد لسه شغال في إعدادات Supabase · لازم صاحب اللعبة يقفله';
+ if(/password.*(6|short|least)/i.test(m))return 'كلمة السر لازم تكون 6 حروف على الأقل';
+ if(/rate limit|too many|429/i.test(m))return 'محاولات كتير ورا بعض · استنى دقيقة وجرب تاني';
+ if(/email.*invalid|invalid.*email|unable to validate/i.test(m))return 'البريد الإلكتروني مش صحيح';
+ if(/signups? not allowed|disabled/i.test(m))return 'إنشاء الحسابات مقفول في إعدادات Supabase';
+ if(/fetch|network|failed|timeout/i.test(m))return 'مفيش اتصال · تأكد من الإنترنت';
+ return 'حصلت مشكلة · جرب تاني'}
+const withT=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+let ABUSY=false;
+async function authSubmit(){if(ABUSY)return;if(!SB)return authMsg('مفيش اتصال · تأكد من الإنترنت');
+ const em=String($('#aue').value||'').trim().toLowerCase(),pw=String($('#aup').value||'');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))return authMsg('اكتب بريد إلكتروني صحيح');
+ if(pw.length<6)return authMsg('كلمة السر لازم تكون 6 حروف على الأقل');
+ ABUSY=true;const b=AUTH.querySelector('.au-go');b.classList.add('busy');authMsg('');
+ try{let r;
+  if(AMODE=='up'){r=await withT(SB.auth.signUp({email:em,password:pw}),15000);
+   if(r.error&&/already/i.test(r.error.message||''))r=await withT(SB.auth.signInWithPassword({email:em,password:pw}),15000);
+   else if(!r.error&&!r.data.session)r=await withT(SB.auth.signInWithPassword({email:em,password:pw}),15000)}
+  else r=await withT(SB.auth.signInWithPassword({email:em,password:pw}),15000);
+  if(r.error)throw r.error;if(!r.data||!r.data.session)throw new Error('Email not confirmed');
+  authMsg('تمام · جاري الدخول…',true);await afterLogin(r.data.session,true)}
+ catch(e){console.warn(e);authMsg(trErr(e))}
+ finally{ABUSY=false;b.classList.remove('busy')}}
+AUTH.addEventListener('submit',e=>{e.preventDefault();authSubmit()});
+AUTH.addEventListener('click',e=>{const t=e.target.closest('[data-au]');if(!t)return;const k=t.dataset.au;
+ if(k=='in'||k=='up')return authMode(k);
+ if(k=='eye'){const i=$('#aup');i.type=i.type=='password'?'text':'password';return}
+ if(k=='skip'){authHide();return}});
+
 /* ---------- الحساب ---------- */
-async function boot(){
- if(!SB){console.warn('Supabase غير متاح · اللعبة شغالة أوفلاين');return}
+async function afterLogin(session,fresh){
+ ME=session.user;
+ if(ST.uid&&ST.uid!==ME.id){/* حساب مختلف على نفس الجهاز: نبدأ بملفه هو */try{localStorage.removeItem('bpshell')}catch(_){}location.reload();return}
+ const firstLink=!ST.uid;ST.uid=ME.id;X.saveLocal();authHide();
+ LOADING=true;if(X.view=='fr')drawFriends();
  try{
-  let {data:{session}}=await SB.auth.getSession();
-  if(!session){const r=await SB.auth.signInAnonymously();if(r.error){console.warn('فعّل Anonymous sign-ins في Supabase',r.error);toast('تعذّر تسجيل الدخول للأونلاين');startPresence();return}session=r.data.session}
-  ME=session.user;
   await loadProfile();
-  if(DBOK){await syncState();await loadFriends();await loadMessages();subscribeDB()}
   startPresence();startInbox();
- }catch(e){console.error(e);startPresence()}
+  if(DBOK){subscribeDB();await Promise.all([syncState(firstLink),loadFriends(),loadMessages()])}
+ }catch(e){console.error(e)}
+ LOADING=false;if(X.view=='fr')drawFriends();
+ if(fresh)toast('أهلاً '+X.myName())}
+async function boot(){
+ if(!SB){console.warn('Supabase غير متاح · اللعبة شغالة أوفلاين');authShow();return}
+ SB.auth.onAuthStateChange((ev)=>{if(ev=='SIGNED_OUT'){ME=null;authShow()}});
+ try{const {data:{session}}=await withT(SB.auth.getSession(),8000);
+  if(session)await afterLogin(session,false);else authShow()}
+ catch(e){console.error(e);authShow()}
 }
+async function logout(){try{await withT(SB.auth.signOut(),5000)}catch(_){}try{localStorage.removeItem('bpshell')}catch(_){}location.reload()}
+async function rename(n){n=cleanName(n);if(n.length<2)return;if(ONCH)ONCH.track({n,t:Date.now()});
+ if(ME&&DBOK){const r=await SB.from('profiles').update({name:n}).eq('id',ME.id);if(r.error)console.warn(r.error)}dirty()}
 function profRow(){const v=X.lvInfo(),S=ST.stats||{p:0,w:0};return{name:X.myName(),avatar:avOut(),level:v.lv,wins:S.w|0,played:S.p|0}}
 async function loadProfile(){
  const r=await SB.from('profiles').select('id,pid,name').eq('id',ME.id).maybeSingle();
@@ -50,11 +117,11 @@ async function loadProfile(){
 /* الحفظ السحابي: عملاتك، جواهرك، مشترياتك، تجهيزاتك، إحصائياتك */
 const SKIP={chat:1,rm:1,rq:1,rf:1,fx:1,dm:1,un:1,sent:1,rooms:1,__sync:1};
 function packST(){const o={};for(const k in ST)if(!SKIP[k])o[k]=ST[k];return o}
-async function syncState(){
+async function syncState(preferCloud){
  const r=await SB.from('player_state').select('state,updated_at').eq('user_id',ME.id).maybeSingle();
  if(r.error){console.warn(r.error);return}
  const rt=r.data?Date.parse(r.data.updated_at):0;
- if(r.data&&r.data.state&&rt>(ST._t||0)){const keepPid=ST.pid;Object.assign(ST,r.data.state);ST.pid=keepPid;ST._t=rt;X.saveLocal();X.refreshAll()}
+ if(r.data&&r.data.state&&(preferCloud||rt>(ST._t||0))){const keepPid=ST.pid,keepUid=ST.uid;Object.assign(ST,r.data.state);ST.pid=keepPid;ST.uid=keepUid;ST._t=rt;X.saveLocal();X.refreshAll()}
  else await pushAll();
 }
 let dT=0;function dirty(){if(!ME||!DBOK)return;clearTimeout(dT);dT=setTimeout(pushAll,2500)}
@@ -138,7 +205,9 @@ const avI=v=>'<i class="rav" style="background-image:url('+avIn(v)+')"></i>';
 function drawFriends(soft){const v=$('#v-fr');if(!v||X.view!='fr')return;
  const ae=document.activeElement,keep=ae&&ae.id&&v.contains(ae)?[ae.id,ae.value]:null;
  if(SEL!='g')UNR[SEL]=0;
- if(!SB||!ME){v.innerHTML='<div class="rf"><div class="rfr rfoff"><b>الأصدقاء والدردشة محتاجين إنترنت</b><span>'+(SB?'جاري الاتصال…':'تأكد من اتصالك وجرب تاني')+'</span></div></div>';return}
+ if(!SB){v.innerHTML='<div class="rf"><div class="rfr rfoff"><b>مفيش اتصال بالإنترنت</b><span>تأكد من الاتصال وجرب تاني</span><button data-rf="retry">إعادة المحاولة</button></div></div>';return}
+ if(!ME){v.innerHTML='<div class="rf"><div class="rfr rfoff"><b>سجّل دخولك الأول</b><span>عشان تضيف أصحابك وتدردش وتتحدّاهم</span><button data-rf="login">تسجيل الدخول</button></div></div>';return}
+ if(LOADING&&!FR.length){v.innerHTML='<div class="rf"><div class="rfr rfoff"><div class="nspin"></div><b>جاري تحميل أصدقائك…</b></div></div>';return}
  if(!DBOK){v.innerHTML='<div class="rf"><div class="rfr rfoff"><b>قاعدة البيانات لسه مش جاهزة</b><span>صاحب اللعبة لازم يشغّل ملف supabase/schema.sql</span></div></div>';return}
  const on=id=>{const p=PC[id];return !!(p&&ONL[p.pid])};
  let L='';
@@ -158,10 +227,10 @@ function drawFriends(soft){const v=$('#v-fr');if(!v||X.view!='fr')return;
  if(keep){const e=document.getElementById(keep[0]);if(e){e.value=keep[1];e.focus()}}
  const m=v.querySelector('.rfm');if(m)m.scrollTop=m.scrollHeight}
 $('#v-fr').addEventListener('click',e=>{const q=e.target.closest('[data-rfq]');if(q)return sendMsg(q.dataset.rfq);
- const t=e.target.closest('[data-rf]');if(!t||!ME)return;const[k,id,pid]=t.dataset.rf.split(':'),f=FR.find(x=>x.id==id);
+ const t=e.target.closest('[data-rf]');if(t&&t.dataset.rf=='login')return authShow();if(t&&t.dataset.rf=='retry')return location.reload();if(!t||!ME)return;const[k,id,pid]=t.dataset.rf.split(':'),f=FR.find(x=>x.id==id);
  if(k=='sel'){SEL=id;return drawFriends()}
  if(k=='copy'){try{navigator.clipboard.writeText(ST.pid)}catch(_){}return toast('تم نسخ كودك')}
- if(k=='name'){const n=cleanName($('#rfn').value);if(n.length<2)return toast('الاسم قصير');ST.nm=n;X.save();X.setAv();if(ONCH)ONCH.track({n,t:Date.now()});return toast('تم حفظ اسمك')}
+ if(k=='name'){const n=cleanName($('#rfn').value);if(n.length<2)return toast('الاسم قصير');ST.nm=n;X.save();X.setAv();rename(n);return toast('تم حفظ اسمك')}
  if(k=='find')return search($('#rfa').value);
  if(k=='clr'){SRES=null;return drawFriends()}
  if(k=='addid')return addFriendId(id,pid);
@@ -175,11 +244,11 @@ $('#v-fr').addEventListener('keydown',e=>{if(e.key!='Enter')return;if(e.target.i
 let LB=null,NC=null,NX=null,SRCH=null;
 function myCard(){const fx=X.fxState();return{n:X.myName(),av:avOut(),lv:X.lvInfo().lv,cue:X.eqCue,fx}}
 function leave(){clearInterval(SRCH&&SRCH.iv);SRCH=null;if(LB){SB.removeChannel(LB);LB=null}
- if(NX){clearTimeout(NX.tmo);clearInterval(NX.hiT);clearInterval(NX.cd);if(NX.inv&&!NX.hi)toUser(NX.inv,{k:'cancel',code:NX.code})}
+ if(NX){clearTimeout(NX.tmo);clearTimeout(NX.goneT);clearInterval(NX.hiT);clearInterval(NX.cd);if(NX.inv&&!NX.hi)toUser(NX.inv,{k:'cancel',code:NX.code})}
  if(NC){SB.removeChannel(NC);NC=null}NX=null;nhide()}
 const mmss=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 /* البحث عن خصم حقيقي */
-function quick(){leave();SRCH={t0:Date.now()};drawSearch();lobby()}
+function quick(){if(!ME)return authShow('سجّل دخول عشان تلعب أونلاين');leave();SRCH={t0:Date.now()};drawSearch();lobby()}
 function drawSearch(){nshow('<div class="ncol srch"><div class="radar2"><i></i><i></i><i></i><div class="rme" style="background-image:url('+X.myAv()+')"></div></div><b>ندوّر على خصم حقيقي</b><div class="ntm" id="ntm">00:00</div><span class="ncnt"><i></i><bdi id="nonl">'+ONC+'</bdi> لاعب متصل الآن · <bdi id="nq">1</bdi> بيدوّر على ماتش</span><div class="ncpu" id="ncpu"><span>مفيش خصم متاح دلوقتي؟</span><button class="go" data-n="cpu">العب ضد الكمبيوتر</button></div></div>');
  const tick=()=>{if(!SRCH)return;const s=Math.floor((Date.now()-SRCH.t0)/1000),e=document.getElementById('ntm');if(e)e.textContent=mmss(s);const c=document.getElementById('ncpu');if(c&&s>=CPU_AFTER)c.classList.add('on')};
  tick();SRCH.iv=setInterval(tick,500)}
@@ -194,13 +263,13 @@ function joinRoom(code,o){if(LB){SB.removeChannel(LB);LB=null}if(NC){SB.removeCh
  const c=NC=SB.channel('bp-room-'+code,{config:{presence:{key:MYID}}});
  const sayHi=()=>{if(nx.opp&&!nx.on)send(c,'hi',Object.assign({from:MYID,to:nx.opp},myCard()))};
  c.on('presence',{event:'sync'},()=>{if(NC!=c)return;const ids=Object.keys(c.presenceState()),op=ids.find(i=>i!=MYID);
-  if(nx.on){if(nx.opp&&!ids.includes(nx.opp))oppLeft();return}
+  if(nx.on){if(nx.opp&&!ids.includes(nx.opp)){if(!nx.goneT)nx.goneT=setTimeout(()=>{if(NX==nx)oppLeft()},10000)}else if(nx.goneT){clearTimeout(nx.goneT);nx.goneT=0}return}
   if(op&&!nx.opp){nx.opp=op;sayHi();nx.hiT=setInterval(sayHi,1500)}
   else if(!op&&nx.opp&&!nx.on){/* الخصم خرج قبل البداية */clearInterval(nx.cd);clearInterval(nx.hiT);if(nx.quick){toast('الخصم خرج · بندوّر على غيره');resume()}else{leave();toast('الخصم خرج')}}});
  c.on('broadcast',{event:'hi'},({payload:p})=>{if(NC!=c||!p||p.to!=MYID||nx.hi)return;if(nx.opp&&p.from!=nx.opp)return;nx.opp=p.from;nx.hi={n:cleanName(p.n)||'لاعب',av:p.av,lv:Math.max(1,Math.min(999,p.lv|0)),cue:p.cue|0,fx:p.fx&&typeof p.fx=='object'?p.fx:null};sayHi();vs()});
  c.on('broadcast',{event:'c'},({payload:p})=>{if(NX==nx&&p&&p.from==nx.opp&&nx.hi)X.mcIn(nx.hi.n,String(p.t||'').slice(0,120))});
  c.on('broadcast',{event:'g'},({payload:p})=>{if(NX!=nx||!p||p.from!=nx.opp)return;if(nx.on==2)X.postG({bp:'nin',d:p.d});else nx.buf.push(p.d)});
- c.subscribe(s=>{if(s=='SUBSCRIBED')c.track({t:Date.now()});else if(s=='CHANNEL_ERROR'||s=='TIMED_OUT'){leave();toast('انقطع الاتصال')}});
+ c.subscribe(s=>{if(s=='SUBSCRIBED')c.track({t:Date.now()});else if(s=='CHANNEL_ERROR'||s=='TIMED_OUT'){if(nx.on){toast('الاتصال ضعيف · بنعيد الاتصال…');return}leave();toast('انقطع الاتصال')}});
  const w=o.wait!=null?o.wait:(nx.quick?9000:0);if(w)nx.tmo=setTimeout(()=>{if(NX!=nx||nx.hi)return;if(nx.quick)resume();else{leave();toast(o.failMsg||'محدش دخل')}},w)}
 function resume(){const t0=SRCH?SRCH.t0:Date.now();if(NC){SB.removeChannel(NC);NC=null}if(NX){clearTimeout(NX.tmo);clearInterval(NX.hiT);clearInterval(NX.cd)}NX=null;if(!SRCH){SRCH={t0};drawSearch()}else if(!document.getElementById('ntm'))drawSearch();lobby()}
 const pcard=(img,n,sub)=>'<div class="vsp"><i style="background-image:url('+img+')"></i><b>'+esc(n)+'</b><span>'+sub+'</span></div>';
@@ -214,7 +283,7 @@ function oppLeft(){X.postG({bp:'nin',d:{k:'left'}});const c=NC;NC=null;if(c)SB.r
 addEventListener('message',e=>{const d=e.data;if(d&&d.bp=='nout'&&e.source===X.gf.contentWindow&&NC&&NX&&NX.on)send(NC,'g',{from:MYID,d:d.d})});
 setInterval(()=>{if(NX&&NX.on&&!X.playing)leave()},1000);
 /* غرفة خاصة بكود */
-function room(){leave();nshow('<div class="ncol"><b>إنشاء غرفة</b><span>خد كود وابعته لصاحبك</span><button class="go" data-n="new">إنشاء</button></div><div class="ncol"><b>دخول غرفة</b><input id="ncode" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="go" data-n="join">دخول</button></div>')}
+function room(){if(!ME)return authShow('سجّل دخول عشان تلعب أونلاين');leave();nshow('<div class="ncol"><b>إنشاء غرفة</b><span>خد كود وابعته لصاحبك</span><button class="go" data-n="new">إنشاء</button></div><div class="ncol"><b>دخول غرفة</b><input id="ncode" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="go" data-n="join">دخول</button></div>')}
 function challenge(f){leave();const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
  nshow('<div class="ncol"><div class="nav2" style="background-image:url('+avIn(f.av)+')"></div><b>مستنيين '+esc(f.n)+'</b><span>اتبعتله التحدي…</span><div class="nspin"></div></div>');
  joinRoom(code,{host:true,inv:f.pid,wait:30000,failMsg:'صاحبك ما ردش على التحدي'});toUser(f.pid,{k:'inv',code})}
@@ -229,7 +298,7 @@ nbox.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)ret
 nbox.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='ncode'){const b=nbox.querySelector('[data-n=join]');b&&b.click()}});
 
 /* ---------- واجهة يستخدمها shell.js ---------- */
-window.BPN={ready:()=>!!SB,quick,room,drawFriends:()=>drawFriends(),dirty,
+window.BPN={ready:()=>!!SB,quick,room,drawFriends:()=>drawFriends(),dirty,rename,logout,login:()=>authShow(),account:()=>ME?{email:ME.email,pid:ST.pid}:null,
  send(ch,t){if(ch=='m'&&NC&&NX&&NX.on)send(NC,'c',{from:MYID,t:String(t).slice(0,120)})},
  onResult(){dirty()}};
 boot();
