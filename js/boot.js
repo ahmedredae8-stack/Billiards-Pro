@@ -1,4 +1,4 @@
-/* boot.js — يحمّل ملفات الأصول ومحرك اللعبة (assets/game.json) ثم يشغّل الواجهة والأونلاين */
+/* boot.js — يحمّل ملفات الأصول ومحرك اللعبة (assets/game.json) — الصور والأصوات ملفات عادية في assets/img و assets/sounds ثم يشغّل الواجهة والأونلاين */
 (function(){
  const bar=document.getElementById('ldbar');
  const files={assets:'assets/assets.json',avatars:'assets/avatars.json',frames:'assets/frames.json',ballPreviews:'assets/ball-previews.json'};

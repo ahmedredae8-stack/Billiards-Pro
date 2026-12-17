@@ -13,7 +13,7 @@ for(let i=0;i<22;i++){const s=3+(i*7%4);h+=`<i class="em" style="left:${(i*37+11
 $('#fx').outerHTML=h})();
 /* ---- الأصول ---- */
 const BPD=window.__BP||{};const A=BPD.assets;
-function blobURL(d){try{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:d.slice(5,d.indexOf(';'))}))}catch(e){return d}}
+function blobURL(d){if(typeof d!='string'||!d.startsWith('data:'))return d;try{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:d.slice(5,d.indexOf(';'))}))}catch(e){return d}}
 const MAP=[0,1,3,6,2,4,9,5,7,8];
 const TBL=[...A.origUrls,...MAP.map(i=>A.tableUrls[i])].map(blobURL),CUE=A.cueUrls.map(blobURL),SHT=A.cueSheetUrls.map(blobURL);
 /* ---- الحالة ---- */
@@ -355,7 +355,8 @@ function act(a){if(a=='avatar')return openAv();if(a=='chat')return chatUI();if(a
 let AC2=null;const BUF={},CUR={};let shGen=0,shSrc=null;
 function auCtx(){if(!AC2){try{AC2=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC2&&AC2.state=='suspended')AC2.resume().catch(()=>{});return AC2}
 function u8(d){const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
-function auBuf(h){if(!BUF[h])BUF[h]=new Promise((ok,no)=>{const r=AC2.decodeAudioData(u8(A.au.f[h]),ok,no);if(r&&r.then)r.then(ok,no)});return BUF[h]}
+function auData(h){const v=A.au.f[h];return v.startsWith('data:')?Promise.resolve(u8(v)):fetch(v,{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error(v);return r.arrayBuffer()})}
+function auBuf(h){if(!BUF[h])BUF[h]=auData(h).then(buf=>new Promise((ok,no)=>{const r=AC2.decodeAudioData(buf,ok,no);if(r&&r.then)r.then(ok,no)}));BUF[h].catch(()=>{delete BUF[h]});return BUF[h]}
 async function playBuf(h,vol,onend){const ac=auCtx();if(!ac)return null;const b=await auBuf(h);const src=ac.createBufferSource();src.buffer=b;const g=ac.createGain();g.gain.value=Math.min(1.6,vol);src.connect(g);g.connect(ac.destination);if(onend)src.onended=onend;src.start();return src}
 let warm=false;function auWarm(){auCtx();if(warm||!AC2)return;warm=true;Object.keys(A.au.f).forEach(h=>auBuf(h).catch(()=>{}))}
 ['pointerdown','touchstart','touchend','click','keydown'].forEach(ev=>addEventListener(ev,auWarm,true));
