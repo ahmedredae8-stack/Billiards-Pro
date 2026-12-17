@@ -39,7 +39,7 @@ function authHTML(){const ball=(x,y,s,c,n,d)=>'<div class="au-fb" style="left:ca
  +'<label class="au-f"><svg viewBox="0 0 24 24"><use href="#lock"></use></svg><input id="aup" type="password" autocomplete="current-password" placeholder="كلمة السر" maxlength="72"><button type="button" class="au-eye" data-au="eye" aria-label="إظهار كلمة السر">'+EYE+'</button></label>'
  +'<div class="au-hint" id="auh" style="display:none">6 حروف أو أرقام على الأقل</div>'
  +'<div class="au-err" id="aux"></div>'
- +'<button class="au-go" type="submit"><span id="aug">دخول</span></button>'
+ +'<button class="au-go" type="button" data-au="go"><span id="aug">دخول</span></button>'
  +'<button type="button" class="au-skip" data-au="skip">العب بدون حساب (ضد الكمبيوتر)</button></form>'}
 function authMode(m){AMODE=m;const up=m=='up',f=AUTH.querySelector('.au-card');if(!f)return;f.classList.toggle('up',up);
  AUTH.querySelectorAll('.au-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.au==m));
@@ -61,8 +61,8 @@ function trErr(e){const m=String((e&&(e.message||e.msg||e.error_description))||e
 const withT=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
 let ABUSY=false;
 async function authSubmit(){if(ABUSY)return;if(!SB)return authMsg('مفيش اتصال · تأكد من الإنترنت');
- const em=String($('#aue').value||'').trim().toLowerCase(),pw=String($('#aup').value||'');
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))return authMsg('اكتب بريد إلكتروني صحيح');
+ const em=String($('#aue').value||'').replace(/\s+/g,'').toLowerCase(),pw=String($('#aup').value||'');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){$('#aue').focus();return authMsg('اكتب بريد إلكتروني صحيح')}
  if(pw.length<6)return authMsg('كلمة السر لازم تكون 6 حروف على الأقل');
  ABUSY=true;const b=AUTH.querySelector('.au-go');b.classList.add('busy');authMsg('');
  try{let r;
@@ -74,8 +74,11 @@ async function authSubmit(){if(ABUSY)return;if(!SB)return authMsg('مفيش ات
   authMsg('تمام · جاري الدخول…',true);await afterLogin(r.data.session,true)}
  catch(e){console.warn(e);authMsg(trErr(e))}
  finally{ABUSY=false;b.classList.remove('busy')}}
+/* زر الدخول بيشتغل بالضغط مباشرة (مش معتمد على submit الفورم اللي بيتعطل في بعض المتصفحات وWebView) */
 AUTH.addEventListener('submit',e=>{e.preventDefault();authSubmit()});
+AUTH.addEventListener('keydown',e=>{if(e.key=='Enter'&&(e.target.id=='aue'||e.target.id=='aup')){e.preventDefault();if(e.target.id=='aue'&&!$('#aup').value)return $('#aup').focus();e.target.blur();authSubmit()}});
 AUTH.addEventListener('click',e=>{const t=e.target.closest('[data-au]');if(!t)return;const k=t.dataset.au;
+ if(k=='go'){e.preventDefault();const a=document.activeElement;if(a&&a.blur)a.blur();return authSubmit()}
  if(k=='in'||k=='up')return authMode(k);
  if(k=='eye'){const i=$('#aup');i.type=i.type=='password'?'text':'password';return}
  if(k=='skip'){authHide();return}});
@@ -87,9 +90,9 @@ async function afterLogin(session,fresh){
  const firstLink=!ST.uid;ST.uid=ME.id;X.saveLocal();authHide();
  LOADING=true;if(X.view=='fr')drawFriends();
  try{
-  await loadProfile();
+  await withT(loadProfile(),10000).catch(e=>console.warn('ملف اللاعب',e));
   startPresence();startInbox();
-  if(DBOK){subscribeDB();await Promise.all([syncState(firstLink),loadFriends(),loadMessages()])}
+  if(DBOK){subscribeDB();await withT(Promise.all([syncState(firstLink),loadFriends(),loadMessages()]),15000).catch(e=>console.warn('مزامنة',e))}
  }catch(e){console.error(e)}
  LOADING=false;if(X.view=='fr')drawFriends();
  if(fresh)toast('أهلاً '+X.myName())}
@@ -298,7 +301,7 @@ nbox.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)ret
 nbox.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='ncode'){const b=nbox.querySelector('[data-n=join]');b&&b.click()}});
 
 /* ---------- واجهة يستخدمها shell.js ---------- */
-window.BPN={ready:()=>!!SB,quick,room,drawFriends:()=>drawFriends(),dirty,rename,logout,login:()=>authShow(),account:()=>ME?{email:ME.email,pid:ST.pid}:null,
+window.BPN={ready:()=>!!SB,quick,room,drawFriends:()=>drawFriends(),dirty,rename,logout,login:()=>authShow(),account:()=>ME?{email:ME.email,pid:ST.pid}:null,loggedIn:()=>!!ME,
  send(ch,t){if(ch=='m'&&NC&&NX&&NX.on)send(NC,'c',{from:MYID,t:String(t).slice(0,120)})},
  onResult(){dirty()}};
 boot();
