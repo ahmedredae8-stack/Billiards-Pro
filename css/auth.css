@@ -1,4 +1,4 @@
-/* auth.css — شاشة تسجيل الدخول + بطاقة الملف الشخصي */
+/* auth.css — شاشة تسجيل الدخول + بطاقة الملف الشخصي (نسخة محسّنة) */
 #auth{z-index:29;display:none;overflow:hidden;background:#0b0408}
 #auth.on{display:block;animation:auIn .45s ease-out}
 @keyframes auIn{from{opacity:0}to{opacity:1}}
@@ -58,30 +58,95 @@
 #auth .au-off{display:none;padding:10px 14px;border-radius:14px;background:rgba(255,200,60,.1);box-shadow:inset 0 0 0 1px rgba(255,200,60,.4);color:#ffe2a0;font-weight:800;font-size:15px;text-align:center}
 #auth.offline .au-off{display:block}
 
-/* بطاقة الملف الشخصي (لما تضغط على صورتك) */
-#avm .avbox.pf{position:relative;width:940px;display:grid;grid-template-columns:330px 1fr;gap:28px;padding:30px 32px}
-#avm .pfx{position:absolute;left:16px;top:16px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#ffe9a8;font:900 20px Cairo;cursor:pointer;z-index:2}
-#avm .pfl{display:flex;flex-direction:column;align-items:center;gap:14px;padding-left:28px;border-left:1px solid rgba(255,200,90,.2)}
-#avm .pfav{position:relative;width:150px;height:150px;border-radius:50%;box-shadow:0 0 0 5px #ffc83a,0 0 0 10px #1a0810,0 0 40px rgba(255,180,40,.45);background:#14060c}
-#avm .pfav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-#avm .pflv{position:absolute;left:-4px;bottom:2px;width:44px;height:44px;transform:rotate(45deg);border-radius:11px;background:linear-gradient(#ffe27a,#f08a00);box-shadow:0 3px 0 #8a4300;display:grid;place-items:center;color:#3a1a00;font-weight:900;font-size:20px}
-#avm .pflv b{transform:rotate(-45deg)}
-#avm .pfn{display:flex;width:100%;gap:8px;margin-top:6px}
-#avm .pfn input{flex:1;min-width:0;height:54px;border:0;outline:0;border-radius:16px;padding:0 16px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1.5px rgba(255,200,90,.3);color:#fff;font:900 21px Cairo,Arial;text-align:center;-webkit-user-select:text;user-select:text}
-#avm .pfn input:focus{box-shadow:inset 0 0 0 2px #ffc83a,0 0 0 5px rgba(255,200,60,.14)}
-#avm .pfn button{flex:none;width:86px;border:0;border-radius:16px;background:linear-gradient(#9dffc8,#27c46e 50%,#139a52);box-shadow:0 4px 0 #0b5c31,inset 0 2px 0 rgba(255,255,255,.6);color:#053019;font:900 19px Cairo;cursor:pointer}
-#avm .pfn button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b5c31}
-#avm .pfhint{font-size:13px;font-weight:700;color:#bfa58c;margin-top:-6px}
-#avm .pfst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
-#avm .pfst span{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:14px;background:rgba(255,255,255,.05);font-size:13px;font-weight:700;color:#cdb39a}
-#avm .pfst b{font-size:19px;color:#ffe9a8}
-#avm .pfacc{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:14px;background:rgba(0,0,0,.3);font-weight:800;font-size:15px;color:#fff}
-#avm .pfacc small{color:#cdb39a;font-size:13px}#avm .pfacc small b{color:#ffd24a;letter-spacing:1px}
-#avm .pfout,#avm .pfin{width:100%;height:46px;border:0;border-radius:14px;font:900 17px Cairo;cursor:pointer}
-#avm .pfout{background:rgba(229,72,77,.14);box-shadow:inset 0 0 0 1.5px rgba(229,72,77,.6);color:#ff9a9d}
-#avm .pfin{background:linear-gradient(#fff08a,#ffc21c 48%,#f08a00 52%);box-shadow:0 4px 0 #8a3f00;color:#3a1a00}
-#avm .pfr .avtitle{margin:4px 0 16px}
-#avm .pf .avg{grid-template-columns:repeat(4,1fr);gap:14px}
+/* ===== بطاقة الملف الشخصي (لما تضغط على صورتك) ===== */
+#avm{background:radial-gradient(ellipse at 50% 40%,rgba(40,10,22,.72),rgba(4,1,3,.9))}
+#avm.on .pf2{animation:pfIn .38s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pfIn{from{opacity:0;transform:translateY(24px) scale(.95)}to{opacity:1;transform:none}}
+#avm .pf2{position:relative;width:1020px;height:600px;padding:0;display:grid;grid-template-columns:350px 1fr;overflow:hidden;border-radius:32px;background:linear-gradient(155deg,#2c0f1c 0%,#160710 55%,#0e0409 100%);box-shadow:inset 0 0 0 1.5px rgba(255,200,90,.45),inset 0 1px 0 rgba(255,255,255,.12),0 40px 90px rgba(0,0,0,.8),0 0 120px rgba(255,150,40,.10)}
+#avm .pf2::before{content:'';position:absolute;left:40px;right:40px;top:0;height:2px;background:linear-gradient(90deg,transparent,#ffe27a,transparent);z-index:3}
+#avm .pf2 button{font-family:Cairo,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+#avm .pf2 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#avm .pfx{position:absolute;left:18px;top:18px;width:46px;height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#ffe9a8;font:900 20px Cairo;cursor:pointer;z-index:4;transition:background .2s,transform .2s}
+#avm .pfx:hover{background:rgba(229,72,77,.35);transform:rotate(90deg)}
+
+/* العمود الجانبي */
+#avm .pf-side{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 26px 22px;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.38));border-left:1px solid rgba(255,200,90,.16)}
+#avm .pf-cover{position:absolute;left:0;right:0;top:0;height:120px;overflow:hidden;background:linear-gradient(135deg,#d11a31,#5a0a1e 55%,#2a0712);}
+#avm .pf-cover::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.07) 0 12px,transparent 12px 28px),linear-gradient(transparent 40%,rgba(22,7,16,.95))}
+#avm .pf-cover i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,200,80,.5),transparent 70%)}
+#avm .pf-cover i:nth-child(1){width:220px;height:220px;right:-60px;top:-110px}
+#avm .pf-cover i:nth-child(2){width:160px;height:160px;left:-40px;top:-60px;opacity:.6}
+#avm .pf-av{position:relative;margin-top:42px;width:142px;height:142px;flex:none;border-radius:50%;background:#14060c;box-shadow:0 0 0 5px #ffc83a,0 0 0 10px #1a0810,0 0 44px rgba(255,180,40,.5),0 14px 30px rgba(0,0,0,.6);z-index:1}
+#avm .pf-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+#avm .pf-frm{position:absolute;left:-56px;top:-56px;width:254px;height:254px;background-size:500% 100%;background-repeat:no-repeat;animation:frs 1.1s steps(5) infinite;pointer-events:none}
+#avm .pf-lv{position:absolute;left:-6px;bottom:0;width:44px;height:44px;transform:rotate(45deg);border-radius:11px;background:linear-gradient(#ffe27a,#f08a00);box-shadow:0 3px 0 #8a4300,0 0 0 3px #1a0810;display:grid;place-items:center;color:#3a1a00;font-weight:900;font-size:19px;z-index:2}
+#avm .pf-lv b{transform:rotate(-45deg)}
+#avm .pf-cam{position:absolute;right:-4px;bottom:2px;width:42px;height:42px;border:0;border-radius:50%;background:linear-gradient(#7af0ff,#1496ad);box-shadow:0 3px 0 #064257,0 0 0 3px #1a0810;color:#04303c;display:grid;place-items:center;cursor:pointer;z-index:2;transition:transform .15s}
+#avm .pf-cam svg{width:22px;height:22px;stroke-width:2.3}
+#avm .pf-cam:active{transform:scale(.9)}
+#avm .pf-name{display:flex;width:100%;gap:8px;margin-top:6px}
+#avm .pf-in{position:relative;flex:1;min-width:0}
+#avm .pf-in svg{position:absolute;right:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:#bfa58c;pointer-events:none}
+#avm .pf-in input{width:100%;height:50px;border:0;outline:0;border-radius:15px;padding:0 40px 0 12px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1.5px rgba(255,200,90,.25);color:#fff;font:900 20px Cairo,Arial;text-align:center;-webkit-user-select:text;user-select:text;transition:box-shadow .2s}
+#avm .pf-in input:focus{box-shadow:inset 0 0 0 2px #ffc83a,0 0 0 5px rgba(255,200,60,.14)}
+#avm .pf-name button{flex:none;width:76px;border:0;border-radius:15px;background:linear-gradient(#9dffc8,#27c46e 50%,#139a52);box-shadow:0 4px 0 #0b5c31,inset 0 2px 0 rgba(255,255,255,.6);color:#053019;font-weight:900;font-size:18px;cursor:pointer}
+#avm .pf-name button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b5c31}
+#avm .pf-tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#avm .pf-tags span{padding:3px 14px;border-radius:20px;font-weight:900;font-size:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+#avm .pf-rank{color:#ffd24a;background:rgba(255,200,60,.12)!important;box-shadow:inset 0 0 0 1px rgba(255,200,60,.45)!important}
+#avm .pf-vip{color:#3a1a00;background:linear-gradient(#ffe27a,#f0a000)!important}
+#avm .pf-xp{width:100%;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+#avm .pf-xpt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+#avm .pf-xpt b{font-size:16px;color:#ffe9a8}#avm .pf-xpt span{font-size:13px;font-weight:800;color:#cdb39a;direction:ltr}
+#avm .pf-xp u{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.55);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+#avm .pf-xp u i{display:block;height:100%;border-radius:6px;background:linear-gradient(#ffe27a 0 48%,#f08a00 52%);box-shadow:0 0 12px rgba(255,170,30,.6);transition:width .6s}
+#avm .pf-xp small{display:block;margin-top:6px;font-size:12px;font-weight:700;color:#a8907c;text-align:center}
+#avm .pf-acc{width:100%;margin-top:auto;display:flex;flex-direction:column;gap:8px}
+#avm .pf-acr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(39,229,138,.08);box-shadow:inset 0 0 0 1px rgba(39,229,138,.3)}
+#avm .pf-acr svg{flex:none;width:28px;height:28px;color:#5dffb0}
+#avm .pf-acr div{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+#avm .pf-acr b{font-size:14px;color:#a8ffd2}
+#avm .pf-acr span{font-size:13px;font-weight:700;color:#cdb39a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+#avm .guest .pf-acr{background:rgba(255,200,60,.08);box-shadow:inset 0 0 0 1px rgba(255,200,60,.35)}
+#avm .guest .pf-acr svg{color:#ffc83a}#avm .guest .pf-acr b{color:#ffe2a0}
+#avm .pf-code{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:14px;background:rgba(0,0,0,.35)}
+#avm .pf-code span{font-size:13px;font-weight:700;color:#bfa58c;padding-right:4px}
+#avm .pf-code b{flex:1;font-size:18px;letter-spacing:2px;color:#ffd24a;text-align:center;-webkit-user-select:all;user-select:all}
+#avm .pf-code button{width:38px;height:38px;border:0;border-radius:11px;background:rgba(255,255,255,.08);color:#ffe9a8;display:grid;place-items:center;cursor:pointer;transition:background .2s}
+#avm .pf-code button svg{width:20px;height:20px}
+#avm .pf-code button.ok{background:#27c46e;color:#053019}
+#avm .pf-out{height:44px;border:0;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(229,72,77,.12);box-shadow:inset 0 0 0 1.5px rgba(229,72,77,.5);color:#ff9a9d;font-weight:900;font-size:16px;cursor:pointer;transition:background .2s,color .2s}
+#avm .pf-out svg{width:20px;height:20px}
+#avm .pf-out.sure{background:#e5484d;color:#fff;animation:auSh .4s}
+#avm .pf-out.busy{opacity:.6;pointer-events:none}
+#avm .pf-login{height:54px;border:0;border-radius:16px;cursor:pointer;background:linear-gradient(#fff08a,#ffc21c 46%,#f08a00 54%,#d96a00);box-shadow:0 5px 0 #8a3f00,0 0 26px rgba(255,170,30,.45),inset 0 2px 0 rgba(255,255,255,.85);color:#3a1a00;font-weight:900;font-size:18px}
+#avm .pf-login:active{transform:translateY(4px);box-shadow:0 1px 0 #8a3f00}
+
+/* الجزء الرئيسي */
+#avm .pf-main{display:flex;flex-direction:column;padding:26px 30px 26px 30px;min-height:0}
+#avm .pf-h{font-weight:900;font-size:30px;color:#ffe9a8;margin:0 0 16px;padding-left:60px}
+#avm .pf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#avm .pf-st{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:124px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#avm .pf-st>i{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;margin-bottom:4px}
+#avm .pf-st>i svg{width:24px;height:24px}
+#avm .pf-st>i.g{background:rgba(39,229,138,.15);color:#5dffb0}
+#avm .pf-st>i.b{background:rgba(79,195,255,.15);color:#7fd4ff}
+#avm .pf-st>i.y{background:rgba(255,200,60,.15);color:#ffd24a}
+#avm .pf-st>b{font-size:26px;line-height:1.1;color:#fff}
+#avm .pf-st>span{font-size:14px;font-weight:700;color:#cdb39a}
+#avm .pf-ring{--v:0;width:68px;height:68px;border-radius:50%;margin-bottom:4px;display:grid;place-items:center;background:conic-gradient(#ffc83a calc(var(--v)*1%),rgba(255,255,255,.1) 0)}
+#avm .pf-ring b{width:54px;height:54px;border-radius:50%;background:#1d0b14;display:grid;place-items:center;font-size:16px;color:#ffe9a8;direction:ltr}
+#avm .pf-sec{display:flex;align-items:baseline;gap:12px;margin:22px 0 12px}
+#avm .pf-sec b{font-size:20px;color:#ffe9a8}#avm .pf-sec small{font-size:13px;font-weight:700;color:#a8907c}
+#avm .pf-avg{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(5,1fr);gap:14px;align-content:start;padding:6px 6px 10px}
+#avm .pf-avg .avt{border:0;padding:0;background:#14060c;border-radius:20px;transition:transform .15s,box-shadow .2s}
+#avm .pf-avg .avt:hover{transform:translateY(-3px)}
+#avm .pf-avg .avt:active{transform:scale(.95)}
+#avm .pfck{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;background:#ffd24a;color:#3a1a00;font:900 15px/26px Cairo;font-style:normal;text-align:center;opacity:0;transform:scale(.4);transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#avm .avt.on .pfck{opacity:1;transform:none}
+#avm .pfmine{position:absolute;left:0;right:0;bottom:0;padding:2px;background:rgba(0,0,0,.65);font-size:12px;font-weight:800;color:#ffe9a8;text-align:center}
+#avm .pf-avg .avt.up{background:rgba(255,255,255,.04);color:#ffe9a8;font-size:15px}
+#avm .pf-avg .avt.up svg{width:34px;height:34px}
 /* أداء: وقف حركات الواجهة أثناء المباراة وبعد التحميل */
 body.playing #fit{display:none}
 #ld.gone{display:none}
