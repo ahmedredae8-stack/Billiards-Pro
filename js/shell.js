@@ -46,7 +46,7 @@ function gemSVG(x,y,w,rot){return `<svg viewBox="0 0 40 40" style="position:abso
 function packArt(i){const cfg=[[[50,1]],[[50,3]],[[34,3],[66,5]],[[24,4],[50,7],[76,4]],[[18,4],[42,8],[66,6],[86,3]],[[16,5],[36,8],[58,11],[80,7],[50,4]]][i];let h=`<svg viewBox="0 0 160 130" class="gh"><defs><linearGradient id="ck${i}" x1="0" x2="1"><stop offset="0" stop-color="#b86a00"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#b86a00"/></linearGradient><radialGradient id="ct${i}" cx=".4" cy=".3"><stop offset="0" stop-color="#fff6c0"/><stop offset=".6" stop-color="#ffd24a"/><stop offset="1" stop-color="#e09a10"/></radialGradient><filter id="cs${i}"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-opacity=".5"/></filter></defs><g filter="url(#cs${i})">`;
  cfg.slice().sort((a,b)=>a[0]-b[0]).forEach(([x,n],j)=>{const cx=x*1.6-0,base=112-(j%2)*6;for(let k=0;k<n;k++){const y=base-k*7;h+=`<path d="M${cx-22} ${y}v7a22 8 0 0 0 44 0v-7z" fill="url(#ck${i})"/><ellipse cx="${cx}" cy="${y}" rx="22" ry="8" fill="url(#ct${i})" stroke="#b86a00" stroke-width="1"/>`;if(k==n-1)h+=`<ellipse cx="${cx}" cy="${y}" rx="14" ry="4.6" fill="none" stroke="#c98200" stroke-width="1.2"/><path d="M${cx-5} ${y-1}l5-3 5 3" stroke="#c98200" fill="none" stroke-width="1.4"/>`}});return h+'</g></svg>'}
 function idHTML(list){return list.map(p=>{const t=TIER[p.t],on=ST.pk[p.id]&&ST.on[p.id],n=+p.id[1]-1;return`<div class="card pd idc${on?' eqd':''}" style="--tc:${t.c}"><div class="art fvwa"><span class="tag">${t.n}</span><div class="fvw"><i class="fav" style="background-image:url(${myAv()})"></i><i class="frm" style="background-image:url(${FRS[n]})"></i></div></div><div class="nm">${p.n}</div><div class="sub">${p.s}</div>${pbtns(p)}</div>`}).join('')}
-setInterval(()=>{const f=Math.floor(Date.now()/220)%5;document.querySelectorAll('.frm').forEach(e=>e.style.backgroundPosition=(f*25)+'% 0')},110);
+setInterval(()=>{if(document.body.classList.contains('playing')||document.hidden)return;const f=Math.floor(Date.now()/220)%5;document.querySelectorAll('.frm').forEach(e=>e.style.backgroundPosition=(f*25)+'% 0')},110);
 /* ====== الشراء داخل التطبيق (IAP) ====== */
 /* IAP.test=true: وضع تجريبي يمنح المشتريات مجاناً للاختبار. اجعله false عند ربط الدفع الحقيقي. */
 const IAP={test:!!(window.BP_CONFIG&&BP_CONFIG.IAP_TEST),prices:{}};
@@ -128,7 +128,7 @@ function offersHTML(){let h='';const sp=ST.spent||0,on=vipOn(),lf=on?Math.ceil((
  h+='<div class="sec">مجموعات كاملة</div>'+BUN.filter(x=>!x.daily).map(b=>bcard(b,0)).join('');
  h+='<div class="sec">معزّزات بالجواهر'+(boostOn()?' · فعّال '+left(ST.boost-Date.now()):'')+'</div>'+BOOST.map(b=>`<div class="card bo"><div class="bzvl" style="width:64px;height:64px"><div class="bzvt" style="font-size:26px">×2</div></div><div class="bzi"><div class="nm">${b.n}</div><div class="bzl"><span>ضعف عملات كل مباراة</span></div></div><div class="act gem" data-bo="${b.id}"><svg class="ic"><use href="#gem"></use></svg>${b.g}</div></div>`).join('');
  return h}
-setInterval(()=>{if(tab=='o'&&!$('#iapm').classList.contains('on'))render(true)},60000);
+setInterval(()=>{if(tab=='o'&&view=='store'&&!document.body.classList.contains('playing')&&!$('#iapm').classList.contains('on'))render(true)},60000);
 function btnFor(k,i){const own=ST.own[k].includes(i),p=priceOf(k,i);
  if(ST.eq[k]==i&&own)return`<div class="act eq"><svg class="ic"><use href="#ok"></use></svg>مُجهَّز</div>`;
  if(own)return`<div class="act use" data-use="${k},${i}">تجهيز</div>`;
@@ -194,9 +194,20 @@ function rankName(){const w=(ST.stats&&ST.stats.w)|0;let r=RANKS[0][1];for(const
 function setAv(){$('#myav').src=myAv();{const v=lvInfo(),S=dayS(),q=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};q('myname',myName());q('mylv',v.lv);q('myrank',rankName());q('mypts',fmt(v.xp)+' نقطة خبرة');const xb=$('#myxp');if(xb)xb.style.width=v.pct+'%';const mn=$('#mailn');if(mn)mn.style.display=ST.wel?'none':'';const tn=$('#taskn');if(tn)tn.style.display=MS.some((m,i)=>S[m[1]]>=m[2]&&!S.cl.includes(i))?'':'none'}const n=ST.titles|0;$('#tcount').style.display=n?'flex':'none';$('#tn').textContent=n;const tt=$('#myttl');if(tt){const on=ST.pk.ti&&ST.on.ti&&ST.ttl.t;tt.textContent=on?ST.ttl.t:'';tt.style.color=TICOL[ST.ttl.c|0];tt.style.display=on?'inline':'none'}homeFrame()}
 function openAv(){let h='';['skull','wizard','robot','cat','monster'].forEach(id=>h+=`<div class="avt${ST.av==id?' on':''}" data-av="${id}"><img src="${AV[id]}" alt=""></div>`);
  if(ST.customAv)h+=`<div class="avt${ST.av=='custom'?' on':''}" data-av="custom"><img src="${ST.customAv}" alt=""></div>`;
- h+='<div class="avt up" data-av="up"><svg class="ic"><use href="#plus"></use></svg><span>رفع صورة</span></div>';$('#avg').innerHTML=h;$('#avm').classList.add('on')}
-$('#avm').addEventListener('click',e=>{if(e.target===$('#avm')){$('#avm').classList.remove('on');return}const t=e.target.closest('.avt');if(!t)return;const id=t.dataset.av;if(id=='up')return $('#avf').click();ST.av=id;save();setAv();$('#avm').classList.remove('on')});
-$('#avf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,256,256);ST.customAv=c.toDataURL('image/jpeg',.86);ST.av='custom';save();setAv();$('#avm').classList.remove('on')};im.src=r.result};r.readAsDataURL(f);e.target.value=''});
+ h+='<div class="avt up" data-av="up"><svg class="ic"><use href="#plus"></use></svg><span>رفع صورة</span></div>';
+ const S=ST.stats||{p:0,w:0},acc=(window.BPN&&BPN.account)?BPN.account():null,E=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ $('#avm').innerHTML=`<div class="avbox pf"><button class="pfx" data-pf="x">✕</button><div class="pfl"><div class="pfav"><img src="${myAv()}" alt=""><span class="pflv"><b>${lvInfo().lv}</b></span></div>
+ <div class="pfn"><input id="pfname" maxlength="20" autocomplete="off" value="${E(myName())}" placeholder="اسمك في اللعبة"><button data-pf="name">حفظ</button></div><div class="pfhint">ده الاسم اللي هيشوفه أصحابك والخصوم</div>
+ <div class="pfst"><span><b>${fmt(S.w|0)}</b>فوز</span><span><b>${fmt(S.p|0)}</b>مباراة</span><span><b>${rankName()}</b>الرتبة</span></div>
+ ${acc?`<div class="pfacc"><span dir="ltr">${E(acc.email||'')}</span><small>كودك: <b>${E(acc.pid||'')}</b></small></div><button class="pfout" data-pf="out">تسجيل الخروج</button>`:`<button class="pfin" data-pf="in">سجّل دخول عشان تحفظ تقدّمك</button>`}</div>
+ <div class="pfr"><div class="avtitle">اختر صورتك</div><div class="avg" id="avg">${h}</div></div></div>`;$('#avm').classList.add('on')}
+function saveName(){const i=$('#pfname');if(!i)return;const n=String(i.value||'').replace(/[<>"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,20);if(n.length<2)return toast('الاسم لازم يكون حرفين على الأقل');ST.nm=n;save();setAv();try{window.BPN&&BPN.rename&&BPN.rename(n)}catch(_){}toast('تم تغيير اسمك إلى '+n);i.blur()}
+$('#avm').addEventListener('click',e=>{const M=$('#avm');if(e.target===M){M.classList.remove('on');return}
+ const p=e.target.closest('[data-pf]');if(p){const k=p.dataset.pf;if(k=='x')M.classList.remove('on');else if(k=='name')saveName();else if(k=='out'){if(confirm('تسجيل الخروج من الحساب؟'))window.BPN&&BPN.logout()}else if(k=='in'){M.classList.remove('on');window.BPN&&BPN.login()}return}
+ const t=e.target.closest('.avt');if(!t)return;const id=t.dataset.av;if(id=='up')return $('#avf').click();ST.av=id;save();setAv();openAv()});
+{const mn=$('#myname');if(mn){mn.style.cursor='pointer';mn.addEventListener('click',openAv)}}
+$('#avm').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pfname')saveName()});
+$('#avf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,256,256);ST.customAv=c.toDataURL('image/jpeg',.86);ST.av='custom';save();setAv();openAv()};im.src=r.result};r.readAsDataURL(f);e.target.value=''});
 /* ---- البطولة ---- */
 const NAMES=['لاعب محترف','الساحر','روبو','القط الأنيق','الوحش الأزرق','صقر','نمر','عنتر'],GEN=['#2aa6d6','#d6552a','#7a4bff'];
 const plImg=i=>i==0?myAv():i==1?AV.wizard:i==2?AV.robot:i==3?AV.cat:i==4?AV.monster:null;
@@ -389,9 +400,9 @@ Promise.race([document.fonts.load('900 24px Cairo'),new Promise(r=>setTimeout(r,
 const gsrc=BPD.game.replace('__ASSETS__',()=>JSON.stringify(Object.assign({},A,{frs:FRS,au:{c:A.au.c,s:A.au.s,h:A.au.h,f:{}}})));
 gf.srcdoc=gsrc;
 const bar=$('#ldbar');let disp=0;
-function tick(){const el=(performance.now()-t0)/1000,target=(.1*bgOK+.1*fontOK+.8*gp)*100,time=Math.min(100,el/2.6*100);
+function tick(){const el=(performance.now()-t0)/1000,target=(.1*bgOK+.1*fontOK+.8*gp)*100,time=Math.min(100,el/1.2*100);
  const want=Math.min(target,time,(gReady||el>16)?100:99);disp+=(want-disp)*.12;if(want>=100&&disp>99.4)disp=100;bar.style.setProperty('--p',Math.round(disp));
- if(disp>=100&&!done){done=true;setTimeout(()=>{$('#ld').classList.add('out');caps();show('home')},350)}else requestAnimationFrame(tick)}
+ if(disp>=100&&!done){done=true;setTimeout(()=>{$('#ld').classList.add('out');caps();show('home');setTimeout(()=>$('#ld').classList.add('gone'),700)},250)}else requestAnimationFrame(tick)}
 caps();setAv();render();requestAnimationFrame(tick);
 window.__bp={show,play,home,ST,setTab,postG,get ac(){return AC2}};
 function refreshAll(){caps();setAv();equipGame();PV={};if(view=='store')render(true);if(view=='cues')renderLocker();if(view=='tour')renderTour()}
