@@ -3,9 +3,12 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const stage=$('#stage'),gf=$('#game');
 /* ---- ملاءمة الشاشة ---- */
-function fit(){const iw=innerWidth,ih=innerHeight,po=ih>iw,lw=po?ih:iw,lh=po?iw:ih,S=Math.min(lw/1280,lh/720),vw=lw/S,vh=lh/S;stage.style.width=vw+'px';stage.style.height=vh+'px';stage.style.setProperty('--ex',(vw-1280)+'px');stage.style.setProperty('--ey',(vh-720)+'px');
+let fitW=0;function fit(){const iw=innerWidth,ih=innerHeight,ae=document.activeElement;
+/* الكيبورد مفتوح والعرض ما اتغيّرش: سيب الشاشة زي ما هي عشان الأزرار ما تتحركش من تحت صباعك */
+if(fitW&&iw==fitW&&ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&stage.contains(ae))return;fitW=iw;const po=ih>iw,lw=po?ih:iw,lh=po?iw:ih,S=Math.min(lw/1280,lh/720),vw=lw/S,vh=lh/S;stage.style.width=vw+'px';stage.style.height=vh+'px';stage.style.setProperty('--ex',(vw-1280)+'px');stage.style.setProperty('--ey',(vh-720)+'px');
 stage.style.transform=po?`translate(${iw}px,0px) rotate(90deg) scale(${S})`:`scale(${S})`}
 addEventListener('resize',fit);fit();
+document.addEventListener('focusout',()=>setTimeout(fit,350));
 /* ---- جسيمات التحميل ---- */
 (function(){let h='';for(let i=0;i<10;i++)h+=`<i class="ray" style="--a:${i*36+8}deg;--d:${170+(i*53%80)}px;animation-delay:${(i*.33).toFixed(2)}s"></i>`;
 [[452,150],[858,196],[478,388],[830,336],[640,122]].forEach((p,i)=>h+=`<i class="gl" style="left:${p[0]}px;top:${p[1]}px;animation-delay:${i*.7}s"></i>`);
@@ -192,19 +195,67 @@ function lvInfo(){const S=ST.stats||{p:0,w:0},xp=(S.p|0)*10+(S.w|0)*25,lv=Math.f
 const RANKS=[[0,'برونزي'],[10,'فضي'],[30,'ذهبي'],[80,'بلاتيني'],[200,'ماسي'],[500,'أسطوري']];
 function rankName(){const w=(ST.stats&&ST.stats.w)|0;let r=RANKS[0][1];for(const q of RANKS)if(w>=q[0])r=q[1];return r}
 function setAv(){$('#myav').src=myAv();{const v=lvInfo(),S=dayS(),q=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};q('myname',myName());q('mylv',v.lv);q('myrank',rankName());q('mypts',fmt(v.xp)+' نقطة خبرة');const xb=$('#myxp');if(xb)xb.style.width=v.pct+'%';const mn=$('#mailn');if(mn)mn.style.display=ST.wel?'none':'';const tn=$('#taskn');if(tn)tn.style.display=MS.some((m,i)=>S[m[1]]>=m[2]&&!S.cl.includes(i))?'':'none'}const n=ST.titles|0;$('#tcount').style.display=n?'flex':'none';$('#tn').textContent=n;const tt=$('#myttl');if(tt){const on=ST.pk.ti&&ST.on.ti&&ST.ttl.t;tt.textContent=on?ST.ttl.t:'';tt.style.color=TICOL[ST.ttl.c|0];tt.style.display=on?'inline':'none'}homeFrame()}
-function openAv(){let h='';['skull','wizard','robot','cat','monster'].forEach(id=>h+=`<div class="avt${ST.av==id?' on':''}" data-av="${id}"><img src="${AV[id]}" alt=""></div>`);
- if(ST.customAv)h+=`<div class="avt${ST.av=='custom'?' on':''}" data-av="custom"><img src="${ST.customAv}" alt=""></div>`;
- h+='<div class="avt up" data-av="up"><svg class="ic"><use href="#plus"></use></svg><span>رفع صورة</span></div>';
- const S=ST.stats||{p:0,w:0},acc=(window.BPN&&BPN.account)?BPN.account():null,E=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- $('#avm').innerHTML=`<div class="avbox pf"><button class="pfx" data-pf="x">✕</button><div class="pfl"><div class="pfav"><img src="${myAv()}" alt=""><span class="pflv"><b>${lvInfo().lv}</b></span></div>
- <div class="pfn"><input id="pfname" maxlength="20" autocomplete="off" value="${E(myName())}" placeholder="اسمك في اللعبة"><button data-pf="name">حفظ</button></div><div class="pfhint">ده الاسم اللي هيشوفه أصحابك والخصوم</div>
- <div class="pfst"><span><b>${fmt(S.w|0)}</b>فوز</span><span><b>${fmt(S.p|0)}</b>مباراة</span><span><b>${rankName()}</b>الرتبة</span></div>
- ${acc?`<div class="pfacc"><span dir="ltr">${E(acc.email||'')}</span><small>كودك: <b>${E(acc.pid||'')}</b></small></div><button class="pfout" data-pf="out">تسجيل الخروج</button>`:`<button class="pfin" data-pf="in">سجّل دخول عشان تحفظ تقدّمك</button>`}</div>
- <div class="pfr"><div class="avtitle">اختر صورتك</div><div class="avg" id="avg">${h}</div></div></div>`;$('#avm').classList.add('on')}
+/* ---- نافذة الملف الشخصي (لما تضغط على صورتك) ---- */
+const PF_AVS=['skull','wizard','robot','cat','monster'];let pfOutT=0;
+const pfE=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PF_IC={
+ cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>',
+ win:'<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v4M8 21h8"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/></svg>',
+ cup:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>',
+ copy:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>',
+ out:'<svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+ shield:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+ pen:'<svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>'};
+function pfAvGrid(){let h='';PF_AVS.forEach(id=>h+=`<button type="button" class="avt${ST.av==id?' on':''}" data-av="${id}"><img src="${AV[id]}" alt=""><i class="pfck">✓</i></button>`);
+ if(ST.customAv)h+=`<button type="button" class="avt${ST.av=='custom'?' on':''}" data-av="custom"><img src="${ST.customAv}" alt=""><i class="pfck">✓</i><span class="pfmine">صورتك</span></button>`;
+ return h+`<button type="button" class="avt up" data-av="up">${PF_IC.cam}<span>رفع صورة</span></button>`}
+function openAv(){
+ const S=ST.stats||{p:0,w:0},v=lvInfo(),acc=(window.BPN&&BPN.account)?BPN.account():null,fi=FRIDX();
+ const p=S.p|0,w=S.w|0,wr=p?Math.round(w/p*100):0,nextXp=v.lv*v.lv*40,left=Math.max(0,nextXp-v.xp);
+ const ttlOn=ST.pk.ti&&ST.on.ti&&ST.ttl.t;
+ $('#avm').innerHTML=`<div class="avbox pf2" role="dialog" aria-label="ملفك الشخصي">
+ <button type="button" class="pfx" data-pf="x" aria-label="إغلاق">✕</button>
+ <aside class="pf-side">
+  <div class="pf-cover"><i></i><i></i></div>
+  <div class="pf-av"><img id="pfimg" src="${myAv()}" alt="">${fi?`<i class="pf-frm" style="background-image:url(${FRS[fi-1]})"></i>`:''}
+   <span class="pf-lv"><b>${v.lv}</b></span>
+   <button type="button" class="pf-cam" data-av="up" aria-label="رفع صورة">${PF_IC.cam}</button></div>
+  <div class="pf-name"><div class="pf-in">${PF_IC.pen}<input id="pfname" maxlength="20" autocomplete="off" value="${pfE(myName())}" placeholder="اسمك في اللعبة"></div><button type="button" data-pf="name">حفظ</button></div>
+  <div class="pf-tags"><span class="pf-rank">${pfE(rankName())}</span>${ttlOn?`<span class="pf-ttl" style="color:${TICOL[ST.ttl.c|0]}">${pfE(ST.ttl.t)}</span>`:''}${vipOn()?'<span class="pf-vip">VIP</span>':''}</div>
+  <div class="pf-xp"><div class="pf-xpt"><b>المستوى ${v.lv}</b><span>${fmt(v.xp)} / ${fmt(nextXp)}</span></div><u><i style="width:${Math.max(3,v.pct)}%"></i></u><small>باقي ${fmt(left)} نقطة للمستوى ${v.lv+1}</small></div>
+  ${acc?`<div class="pf-acc"><div class="pf-acr">${PF_IC.shield}<div><b>حسابك محفوظ</b><span dir="ltr">${pfE(acc.email||'')}</span></div></div>
+   <div class="pf-code"><span>كود اللاعب</span><b dir="ltr">${pfE(acc.pid||'—')}</b><button type="button" data-pf="copy" aria-label="نسخ الكود">${PF_IC.copy}</button></div>
+   <button type="button" class="pf-out" data-pf="out">${PF_IC.out}<span>تسجيل الخروج</span></button></div>`
+  :`<div class="pf-acc guest"><div class="pf-acr">${PF_IC.shield}<div><b>إنت بتلعب كضيف</b><span>تقدّمك محفوظ على الجهاز ده بس</span></div></div>
+   <button type="button" class="pf-login" data-pf="in">تسجيل الدخول / حساب جديد</button></div>`}
+ </aside>
+ <section class="pf-main">
+  <div class="pf-h">ملفك الشخصي</div>
+  <div class="pf-stats">
+   <div class="pf-st"><i class="g">${PF_IC.win}</i><b>${fmt(w)}</b><span>فوز</span></div>
+   <div class="pf-st"><i class="b">${PF_IC.play}</i><b>${fmt(p)}</b><span>مباراة</span></div>
+   <div class="pf-st"><div class="pf-ring" style="--v:${wr}"><b>${wr}%</b></div><span>نسبة الفوز</span></div>
+   <div class="pf-st"><i class="y">${PF_IC.cup}</i><b>${fmt(ST.titles|0)}</b><span>بطولة</span></div>
+  </div>
+  <div class="pf-sec"><b>صورتك الشخصية</b><small>اضغط على أي صورة عشان تفعّلها فوراً</small></div>
+  <div class="avg pf-avg" id="avg">${pfAvGrid()}</div>
+ </section></div>`;
+ $('#avm').classList.add('on')}
+function pfPick(id){ST.av=id;save();setAv();const im=$('#pfimg');if(im)im.src=myAv();$$('#avg .avt[data-av]').forEach(b=>b.classList.toggle('on',b.dataset.av==id));toast('تم تغيير صورتك')}
 function saveName(){const i=$('#pfname');if(!i)return;const n=String(i.value||'').replace(/[<>"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,20);if(n.length<2)return toast('الاسم لازم يكون حرفين على الأقل');ST.nm=n;save();setAv();try{window.BPN&&BPN.rename&&BPN.rename(n)}catch(_){}toast('تم تغيير اسمك إلى '+n);i.blur()}
-$('#avm').addEventListener('click',e=>{const M=$('#avm');if(e.target===M){M.classList.remove('on');return}
- const p=e.target.closest('[data-pf]');if(p){const k=p.dataset.pf;if(k=='x')M.classList.remove('on');else if(k=='name')saveName();else if(k=='out'){if(confirm('تسجيل الخروج من الحساب؟'))window.BPN&&BPN.logout()}else if(k=='in'){M.classList.remove('on');window.BPN&&BPN.login()}return}
- const t=e.target.closest('.avt');if(!t)return;const id=t.dataset.av;if(id=='up')return $('#avf').click();ST.av=id;save();setAv();openAv()});
+function pfClose(){$('#avm').classList.remove('on');clearTimeout(pfOutT)}
+$('#avm').addEventListener('click',e=>{const M=$('#avm');if(e.target===M)return pfClose();
+ const p=e.target.closest('[data-pf]');
+ if(p){const k=p.dataset.pf;
+  if(k=='x')return pfClose();
+  if(k=='name')return saveName();
+  if(k=='copy'){const a=window.BPN&&BPN.account&&BPN.account(),c=a&&a.pid;if(!c)return;try{navigator.clipboard.writeText(c)}catch(_){}p.classList.add('ok');setTimeout(()=>p.classList.remove('ok'),1200);return toast('تم نسخ كودك')}
+  if(k=='out'){/* تأكيد داخل النافذة بدل confirm */if(!p.classList.contains('sure')){p.classList.add('sure');p.querySelector('span').textContent='اضغط تاني للتأكيد';clearTimeout(pfOutT);pfOutT=setTimeout(()=>{p.classList.remove('sure');const s=p.querySelector('span');if(s)s.textContent='تسجيل الخروج'},3000);return}
+   p.classList.add('busy');return window.BPN&&BPN.logout()}
+  if(k=='in'){if(!window.BPN||!BPN.login)return toast('الأونلاين لسه بيحمّل · جرب بعد ثواني');pfClose();return BPN.login()}
+  return}
+ const t=e.target.closest('[data-av]');if(!t)return;const id=t.dataset.av;if(id=='up')return $('#avf').click();pfPick(id)});
 {const mn=$('#myname');if(mn){mn.style.cursor='pointer';mn.addEventListener('click',openAv)}}
 $('#avm').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pfname')saveName()});
 $('#avf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,256,256);ST.customAv=c.toDataURL('image/jpeg',.86);ST.av='custom';save();setAv();openAv()};im.src=r.result};r.readAsDataURL(f);e.target.value=''});
@@ -388,7 +439,9 @@ function home(){leaveGame();show('home')}
 function toTour(){leaveGame();show('tour')}
 addEventListener('popstate',()=>{if(skipPop&&performance.now()<skipUntil){skipPop=false;return}skipPop=false;pushed=false;if(document.body.classList.contains('playing')){leaveGame();show(view=='home'?'home':view)}else if(view!='home')show('home')});
 addEventListener('keydown',e=>{if(e.key=='Escape'){if($('#mm').classList.contains('on'))return mmClose();if($('#ce').classList.contains('on'))return closeCE();if(document.body.classList.contains('playing'))home();else if($('#avm').classList.contains('on'))$('#avm').classList.remove('on');else if(view!='home')show('home')}});
-let fs=false;addEventListener('pointerdown',()=>{if(fs||!matchMedia('(pointer:coarse)').matches)return;fs=true;const d=document.documentElement;try{d.requestFullscreen&&d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}});
+/* ملء الشاشة على الموبايل: بيتطلب بعد ما الضغطة تخلص (مش قبلها) عشان لف الشاشة ما يبوّظش الضغطة،
+   ومش بيتطلب وإنت في شاشة الدخول أو بتكتب */
+let fs=false;document.addEventListener('click',e=>{if(fs||!matchMedia('(pointer:coarse)').matches)return;const au=document.getElementById('auth');if(au&&au.classList.contains('on'))return;if(e.target&&e.target.closest&&e.target.closest('input,textarea,#avm'))return;fs=true;setTimeout(()=>{const d=document.documentElement;try{d.requestFullscreen&&d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(_){}},60)});
 /* ---- التحميل الحقيقي ---- */
 let gp=0,gReady=false,bgOK=false,fontOK=false,done=false;const t0=performance.now();
 addEventListener('message',e=>{const d=e.data;if(!d||!d.bp)return;
