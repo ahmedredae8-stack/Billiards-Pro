@@ -93,6 +93,7 @@ async function afterLogin(session,fresh){
   await withT(loadProfile(),10000).catch(e=>console.warn('ملف اللاعب',e));
   startPresence();startInbox();
   if(DBOK){subscribeDB();await withT(Promise.all([syncState(firstLink),loadFriends(),loadMessages()]),15000).catch(e=>console.warn('مزامنة',e))}
+  claimPurchases();startPurchaseWatch();
  }catch(e){console.error(e)}
  LOADING=false;if(X.view=='fr')drawFriends();
  if(fresh)toast('أهلاً '+X.myName())}
@@ -299,6 +300,33 @@ nbox.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)ret
   nshow('<div class="ncol">'+(n=='new'?'<b>ابعت الكود ده لصاحبك</b><b id="rc">'+code+'</b><span>الماتش هيبدأ أول ما يدخل</span>':'<b>جاري الدخول…</b>')+'<div class="nspin"></div></div>');
   joinRoom(code,{host:n=='new',wait:n=='join'?12000:0,failMsg:'الغرفة غير موجودة'})}});
 nbox.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='ncode'){const b=nbox.querySelector('[data-n=join]');b&&b.click()}});
+
+
+/* ---------- الدفع الحقيقي عبر Tebex ----------
+   1) اللاعب يضغط شراء ← دالة tebex-checkout تعمل سلة في Tebex وترجع رابط الدفع
+   2) بعد الدفع Tebex يبعت Webhook لدالة tebex-webhook فتسجّل الشراء في جدول purchases
+   3) اللعبة تستلم المشتريات الجديدة (لحظياً أو عند الرجوع للصفحة) وتمنحها مرة واحدة بس */
+let PBUSY=false,PCH=null;
+async function claimPurchases(){if(!SB||!ME||PBUSY)return;PBUSY=true;
+ try{const r=await withT(SB.rpc('claim_purchases'),10000);if(r.error)throw r.error;
+  (r.data||[]).forEach(p=>{try{X.grantSku(p.sku)}catch(e){console.warn('منح الشراء',p.sku,e)}});
+  if(r.data&&r.data.length)dirty()}
+ catch(e){console.warn('استلام المشتريات',e)}PBUSY=false}
+function startPurchaseWatch(){if(!SB||!ME||PCH)return;
+ PCH=SB.channel('bp-pay-'+ME.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'purchases',filter:'user_id=eq.'+ME.id},()=>claimPurchases()).subscribe()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)claimPurchases()});
+addEventListener('focus',()=>claimPurchases());
+window.BP_IAP={async purchase(sku){
+ if(!SB)return toast('مفيش اتصال · تأكد من الإنترنت'),false;
+ if(!ME){toast('سجّل دخول الأول عشان مشترياتك تتحفظ في حسابك');authShow();return false}
+ toast('جاري فتح صفحة الدفع…');
+ try{const back=location.origin+location.pathname;
+  const r=await withT(SB.functions.invoke('tebex-checkout',{body:{sku,back}}),20000);
+  if(r.error||!r.data||!r.data.url)throw (r.error||new Error((r.data&&r.data.error)||'no url'));
+  location.href=r.data.url}
+ catch(e){console.warn('الدفع',e);toast('تعذّر فتح صفحة الدفع · حاول تاني')}
+ return false}};
+if(/[?&]paid=1/.test(location.search)){toast('شكراً! مشترياتك هتوصل خلال ثواني');try{history.replaceState(null,'',location.pathname)}catch(_){}}
 
 /* ---------- واجهة يستخدمها shell.js ---------- */
 window.BPN={ready:()=>!!SB,quick,room,drawFriends:()=>drawFriends(),dirty,rename,logout,login:()=>authShow(),account:()=>ME?{email:ME.email,pid:ST.pid}:null,loggedIn:()=>!!ME,

@@ -71,17 +71,19 @@ const BUN=[
 const VIP={id:'vip',n:'بطاقة VIP · 30 يوماً',usd:5.99,days:30};
 const vipOn=()=>ST.vip&&ST.vip>Date.now();
 let PEND=null;const ALLB=()=>BUN.concat(DYN(),PEND?[PEND]:[],[PASS()]);
+/* يلاقي المنتج حتى لو الأسبوع أو الشهر اتغيّر بين الدفع والاستلام */
+const findB=id=>ALLB().find(x=>x.id==id)||(/^(w|m|pass)_/.test(id)?ALLB().find(x=>x.id.split('_')[0]==id.split('_')[0]):null);
 function grantSku(id){
  const gp=GEMP.find(x=>x.id==id);ST.iap=ST.iap||{};
  if(gp){const first=!ST.iap[id];ST.gems+=gp.gems*(first?2:1);ST.iap[id]=1;toast('تمت إضافة '+fmt(gp.gems*(first?2:1))+' جوهرة')}
  else if(id=='vip'){ST.vip=Math.max(Date.now(),ST.vip||0)+VIP.days*864e5;toast('تم تفعيل VIP')}
- else{const b=ALLB().find(x=>x.id==id);if(!b)return;b.g();if(b.daily)ST.iap['d_'+DAY()]=1;else ST.iap[id]=1;toast('تم الشراء: '+b.n)}
+ else{const b=findB(id);if(!b)return;b.g();if(b.daily)ST.iap['d_'+DAY()]=1;else ST.iap[id]=1;toast('تم الشراء: '+b.n)}
  ST.spent=(ST.spent||0)+skuInfo(id).u;save();caps();equipGame();render(true)}
-function skuInfo(id){const g=GEMP.find(x=>x.id==id);if(g)return{n:fmt(g.gems)+' جوهرة',u:g.usd};if(id=='vip')return{n:VIP.n,u:VIP.usd};const b=ALLB().find(x=>x.id==id);return{n:b.n,u:b.usd}}
+function skuInfo(id){const g=GEMP.find(x=>x.id==id);if(g)return{n:fmt(g.gems)+' جوهرة',u:g.usd};if(id=='vip')return{n:VIP.n,u:VIP.usd};const b=findB(id)||{n:id,usd:0};return{n:b.n,u:b.usd}}
 function iapBuy(id){PEND=ALLB().find(x=>x.id==id)||null;const i=skuInfo(id),pr=IAP.prices[id]||usd(i.u),m=$('#iapm');
  m.innerHTML=`<div class="iapb"><div class="iapt">تأكيد الشراء</div><div class="iapn">${i.n}</div><div class="iapp">${pr}</div>${IAP.test?'<div class="iapx">وضع تجريبي: لن يتم خصم أي مبلغ</div>':''}<div class="iapr"><div class="act gem" data-ok="${id}">شراء</div><div class="act use" data-no="1">إلغاء</div></div></div>`;m.classList.add('on')}
 const iapm=document.createElement('div');iapm.id='iapm';$('#hub').appendChild(iapm);
-iapm.addEventListener('click',e=>{const ok=e.target.closest('[data-ok]');if(ok){const id=ok.dataset.ok;iapm.classList.remove('on');if(IAP.test)grantSku(id);else if(!window.BP_IAP&&parent===window){toast('الشراء بالفلوس الحقيقية لسه مش مفعّل في النسخة دي')}else{try{parent.postMessage({bp:'iap',sku:id,price:skuInfo(id).u},'*')}catch(_){}try{window.BP_IAP&&BP_IAP.purchase(id).then(r=>r&&grantSku(id))}catch(_){}}return}if(e.target.closest('[data-no]')||e.target===iapm)iapm.classList.remove('on')});
+iapm.addEventListener('click',e=>{const ok=e.target.closest('[data-ok]');if(ok){const id=ok.dataset.ok;iapm.classList.remove('on');if(IAP.test)grantSku(id);else if(window.BP_IAP){BP_IAP.purchase(id)}else if(parent!==window){try{parent.postMessage({bp:'iap',sku:id,price:skuInfo(id).u},'*')}catch(_){}}else toast('الشراء بالفلوس الحقيقية لسه مش مفعّل في النسخة دي');return}if(e.target.closest('[data-no]')||e.target===iapm)iapm.classList.remove('on')});
 addEventListener('message',e=>{const d=e.data;if(d&&d.bp=='iap_ok'&&e.source===parent&&d.sku)grantSku(d.sku)});
 $('#grid').addEventListener('click',e=>{const el=e.target.closest('[data-iap],[data-vipc]');if(!el)return;if(el.dataset.iap)iapBuy(el.dataset.iap);else if(vipOn()&&ST.vipc!=DAY()){ST.vipc=DAY();ST.gems+=30;save();caps();toast('استلمت 30 جوهرة');render(true)}});
 const TBON=[0,.1,.25,.5],BBON=[0,1,2,4];
@@ -459,5 +461,5 @@ function tick(){const el=(performance.now()-t0)/1000,target=(.1*bgOK+.1*fontOK+.
 caps();setAv();render();requestAnimationFrame(tick);
 window.__bp={show,play,home,ST,setTab,postG,get ac(){return AC2}};
 function refreshAll(){caps();setAv();equipGame();PV={};if(view=='store')render(true);if(view=='cues')renderLocker();if(view=='tour')renderTour()}
-window.BPX={$,ST,save,saveLocal,caps,toast,esc,play,postG,myAv,myName,lvInfo,rankName,mcIn,AV,gf,stage,show,setAv,refreshAll,fxState,get view(){return view},get playing(){return document.body.classList.contains('playing')},get eqCue(){return ST.eq.c}};
+window.BPX={$,ST,save,saveLocal,caps,toast,esc,play,postG,myAv,myName,lvInfo,rankName,mcIn,AV,gf,stage,show,setAv,refreshAll,fxState,grantSku,get view(){return view},get playing(){return document.body.classList.contains('playing')},get eqCue(){return ST.eq.c}};
 })();
